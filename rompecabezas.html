@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rompecabezas - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .instructions { text-align: center; margin-bottom: 20px; font-size: clamp(1rem, 2.5vw, 1.2rem); }
+        .highlight-text { color: var(--primary); font-weight: bold; }
+        
+        /* Contenedor de piezas sueltas (El "inventario") */
+        .inventory { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: center; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 40px; min-height: 120px; }
+        
+        /* Contenedor clickeable de cada pieza */
+        .piece-slot { cursor: pointer; border: 3px solid transparent; border-radius: 10px; padding: 10px; transition: 0.2s; display: flex; align-items: center; justify-content: center; min-width: 80px; min-height: 80px; }
+        .piece-slot.selected { border-color: var(--secondary); background: rgba(255, 193, 7, 0.2); transform: scale(1.1); box-shadow: 0 0 15px rgba(255, 193, 7, 0.5); }
+        
+        /* --- ESTILOS VISUALES DE LAS PIEZAS (Idénticos al simulador) --- */
+        .v-comp { position: relative; display: flex; align-items: center; justify-content: center; font-weight: bold; z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.4); pointer-events: none; }
+        
+        .v-bat { width: 50px; height: 100px; background: #546E7A; color: white; flex-direction: column; border: 2px solid #37474F; border-radius: 4px; }
+        .v-bat .bat-pos { height: 50%; width: 100%; background: var(--positive-wire); display: flex; align-items: center; justify-content: center; font-size: 1rem; border-radius: 4px 4px 0 0; }
+        .v-bat .bat-neg { height: 50%; width: 100%; background: var(--negative-wire); display: flex; align-items: center; justify-content: center; font-size: 1rem; border-radius: 0 0 4px 4px; }
+        
+        .v-led { width: 40px; height: 60px; background: rgba(255,255,255,0.2); border: 3px solid #999; border-radius: 20px 20px 8px 8px; }
+        .circuit-closed .v-led { background: #ffeb3b; box-shadow: 0 0 40px 15px #ffeb3b, inset 0 0 15px #fff; border-color: #fbc02d; }
+        
+        .v-sw { width: 70px; height: 35px; background: #bdbdbd; border: 2px solid #616161; border-radius: 4px; }
+        .v-sw .sw-lever { width: 25px; height: 15px; background: #f44336; margin-top: 4px; border-radius: 4px; transition: 0.3s; }
+        .circuit-closed .v-sw .sw-lever { background: #4caf50; transform: translateX(20px); }
+
+        .v-res { width: 80px; height: 25px; background: #d7ccc8; border: 2px solid #795548; border-radius: 12px; }
+        .v-res .stripes { width: 100%; display: flex; justify-content: space-evenly; }
+        .v-res .stripe { width: 6px; height: 21px; background: #e65100; }
+
+        /* --- TABLERO (El Lienzo) --- */
+        .board-wrapper { width: 100%; overflow-x: auto; padding-bottom: 10px; margin-top: 20px; }
+        .board-container { background: #263238; padding: 40px 30px; border-radius: 15px; position: relative; min-width: 600px; max-width: 800px; margin: 0 auto; }
+        .circuit-track { position: relative; width: 100%; height: 35vh; min-height: 220px; margin: 0 auto; }
+        
+        /* Cables */
+        .wire-pos { position: absolute; top: 0; left: 0; width: 100%; height: 50%; border-top: 8px solid var(--positive-wire); border-right: 8px solid var(--positive-wire); border-left: 8px solid var(--positive-wire); border-radius: 15px 15px 0 0; box-sizing: border-box; }
+        .wire-neg { position: absolute; bottom: 0; left: 0; width: 100%; height: 50%; border-bottom: 8px solid var(--negative-wire); border-right: 8px solid var(--negative-wire); border-left: 8px solid var(--negative-wire); border-radius: 0 0 15px 15px; box-sizing: border-box; }
+
+        /* Zonas para depositar (Drop Zones) */
+        .drop-zone { position: absolute; background: rgba(255,255,255,0.05); border: 3px dashed #FFC107; border-radius: 8px; display: flex; align-items: center; justify-content: center; z-index: 2; cursor: pointer; transition: 0.3s; }
+        .drop-zone:hover { background: rgba(255, 193, 7, 0.2); }
+        .drop-zone.filled { border: none; background: transparent; pointer-events: none; }
+        
+        /* Posiciones exactas en el circuito */
+        #zone-bat { left: -25px; top: 50%; transform: translateY(-50%); width: 60px; height: 110px; }
+        #zone-led { right: -20px; top: 50%; transform: translateY(-50%); width: 50px; height: 70px; }
+        #zone-res { top: -12.5px; left: 50%; transform: translateX(-50%); width: 90px; height: 35px; }
+        #zone-sw { bottom: -17.5px; left: 50%; transform: translateX(-50%); width: 80px; height: 45px; }
+
+        /* Etiquetas para guiar visualmente */
+        .zone-label { position: absolute; color: rgba(255,255,255,0.4); font-size: 0.8rem; pointer-events: none; text-align: center; }
+
+        /* Electrones (Ocultos hasta armar) */
+        .electron { position: absolute; width: 18px; height: 18px; background: var(--electron-color); border-radius: 50%; display: none; color: #000; font-weight: bold; font-size: 9px; text-align: center; line-height: 18px; box-shadow: 0 0 8px var(--electron-color); z-index: 5; }
+        .circuit-closed .electron { display: block; animation: flowAntiClockwise 12s linear infinite; }
+        
+        @keyframes flowAntiClockwise {
+            0%   { top: calc(100% - 13px); left: -5px; } 
+            25%  { top: calc(100% - 13px); left: calc(100% - 13px); } 
+            50%  { top: -5px; left: calc(100% - 13px); } 
+            75%  { top: -5px; left: -5px; } 
+            100% { top: calc(100% - 13px); left: -5px; } 
+        }
+
+        #success-msg { display: none; text-align: center; font-size: 1.5rem; color: #4CAF50; font-weight: bold; margin-top: 25px; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza" - Zongolica, Ver.</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn active">Armar</a>
+            <a href="clasificador.html" class="nav-btn">Materiales</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2 style="text-align: center; color: var(--primary);">Construye el Circuito</h2>
+        <p class="instructions">Toca una pieza del <span class="highlight-text">inventario</span> y luego toca su <span class="highlight-text">lugar correcto</span> en el tablero.</p>
+
+        <div class="inventory" id="inventory">
+            <div class="piece-slot" data-type="bat">
+                <div class="v-comp v-bat"><div class="bat-pos">(+)</div><div class="bat-neg">(-)</div></div>
+            </div>
+            <div class="piece-slot" data-type="led">
+                <div class="v-comp v-led"></div>
+            </div>
+            <div class="piece-slot" data-type="sw">
+                <div class="v-comp v-sw"><div class="sw-lever"></div></div>
+            </div>
+            <div class="piece-slot" data-type="res">
+                <div class="v-comp v-res"><div class="stripes"><div class="stripe"></div><div class="stripe"></div><div class="stripe"></div></div></div>
+            </div>
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board-container">
+                <div class="circuit-track" id="circuit-board">
+                    <div class="wire-pos"></div>
+                    <div class="wire-neg"></div>
+
+                    <div class="drop-zone" id="zone-bat" data-target="bat"><span class="zone-label">Fuente<br>(Pila)</span></div>
+                    <div class="drop-zone" id="zone-led" data-target="led"><span class="zone-label">Foco<br>LED</span></div>
+                    <div class="drop-zone" id="zone-sw" data-target="sw"><span class="zone-label">Interruptor</span></div>
+                    <div class="drop-zone" id="zone-res" data-target="res"><span class="zone-label">Resistencia</span></div>
+
+                    <div class="electron" style="animation-delay: 0s;">e⁻</div><div class="electron" style="animation-delay: -2s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -4s;">e⁻</div><div class="electron" style="animation-delay: -6s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -8s;">e⁻</div><div class="electron" style="animation-delay: -10s;">e⁻</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="success-msg">⚡ ¡Excelente trabajo! El circuito está cerrado y la energía fluye. ⚡</div>
+        <div style="text-align: center;">
+            <button class="btn-action" onclick="location.reload()" style="margin-top: 20px;">🔄 Volver a armar</button>
+        </div>
+    </main>
+
+    <script>
+        let piezaSeleccionada = null;
+        let aciertos = 0;
+
+        // 1. Tocar una pieza del inventario
+        document.querySelectorAll('.piece-slot').forEach(slot => {
+            slot.addEventListener('click', function() {
+                // Si la pieza ya no está en el inventario (está vacía), no hacer nada
+                if (this.children.length === 0) return;
+
+                // Quitar selección a las demás
+                document.querySelectorAll('.piece-slot').forEach(p => p.classList.remove('selected'));
+                
+                // Seleccionar esta
+                piezaSeleccionada = this;
+                this.classList.add('selected');
+            });
+        });
+
+        // 2. Tocar una zona del tablero
+        document.querySelectorAll('.drop-zone').forEach(zona => {
+            zona.addEventListener('click', function() {
+                if(!piezaSeleccionada) return; // No hay pieza seleccionada
+
+                // ¿Es el lugar correcto?
+                if(piezaSeleccionada.dataset.type === this.dataset.target) {
+                    // Mover la pieza visual (hijo) del inventario a la zona
+                    const piezaVisual = piezaSeleccionada.querySelector('.v-comp');
+                    this.innerHTML = ''; // Borra el texto de la zona
+                    this.appendChild(piezaVisual);
+                    
+                    // Ajustar estilos de la zona para que parezca que la pieza encajó
+                    this.classList.add('filled');
+                    piezaSeleccionada.classList.remove('selected');
+                    piezaSeleccionada = null;
+                    aciertos++;
+                    
+                    // ¿Ganó el juego?
+                    if(aciertos === 4) {
+                        document.getElementById('success-msg').style.display = 'block';
+                        // Activar la animación de electrones y luz del LED
+                        document.getElementById('circuit-board').classList.add('circuit-closed');
+                    }
+                } else {
+                    // Se equivocó de lugar (Efecto rojo de error)
+                    this.style.backgroundColor = "rgba(244, 67, 54, 0.4)";
+                    this.style.borderColor = "#F44336";
+                    setTimeout(() => { 
+                        this.style.backgroundColor = "rgba(255,255,255,0.05)"; 
+                        this.style.borderColor = "#FFC107";
+                    }, 400);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

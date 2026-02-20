@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memorama - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .game-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; }
+        
+        /* Grid responsivo automático */
+        .memo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; max-width: 950px; margin: 0 auto; }
+        
+        .card { width: 100%; height: 110px; perspective: 1000px; cursor: pointer; }
+        .card-inner { width: 100%; height: 100%; position: relative; transition: transform 0.6s; transform-style: preserve-3d; }
+        .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+        
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: bold; font-size: clamp(0.85rem, 2vw, 1rem); text-align: center; padding: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.15); word-wrap: break-word; }
+        
+        .card-front { background: var(--primary); color: white; background-image: radial-gradient(circle, #6A1B9A, #4A148C); }
+        .card-front::after { content: '⚡'; font-size: 2rem; }
+        
+        .card-back { background: var(--secondary); color: var(--text-color); transform: rotateY(180deg); border: 2px solid #e6a800; }
+        .card.matched .card-back { background: #81C784; color: #000; border-color: #388E3C; opacity: 1; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza" - Zongolica, Ver.</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn">Armar</a>
+            <a href="clasificador.html" class="nav-btn active">Materiales</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="game-header">
+            <h2 style="color: var(--primary); margin: 0; text-align: center; flex: 1; min-width: 200px;">Memorama NEM</h2>
+            <button class="btn-action" onclick="initMemo()" style="flex: 1; min-width: 200px;">🔄 Reiniciar Juego</button>
+        </div>
+        <p style="text-align: center;">Encuentra los pares con los conceptos de nuestros libros de texto.</p>
+        <div class="memo-grid" id="memo-board"></div>
+    </main>
+
+    <script>
+        // Conceptos de Nuestros Saberes y Proyectos Escolares
+        const conceptosBase = [
+            'Conductor (Cobre)', 'Aislante (Plástico)', 'Fuente de Energía', 'Receptor (Foco LED)', 
+            'Transformación de Energía', 'Interruptor', 'Electrón (-)', 'Protón (+)', 
+            'Corriente Eléctrica', 'Iluminando mi escuela'
+        ];
+        let conceptos = [...conceptosBase, ...conceptosBase];
+        
+        let hasFlipped = false; let lockBoard = false; let firstCard, secondCard;
+
+        function initMemo() {
+            const board = document.getElementById('memo-board');
+            board.innerHTML = ''; 
+            resetBoard(); 
+            
+            conceptos.sort(() => Math.random() - 0.5).forEach(val => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.val = val;
+                card.innerHTML = `<div class="card-inner"><div class="card-front"></div><div class="card-back">${val}</div></div>`;
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard || this === firstCard) return;
+            this.classList.add('flipped');
+            if (!hasFlipped) { hasFlipped = true; firstCard = this; return; }
+            secondCard = this;
+            firstCard.dataset.val === secondCard.dataset.val ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.classList.add('matched'); secondCard.classList.add('matched');
+            firstCard.removeEventListener('click', flipCard); secondCard.removeEventListener('click', flipCard);
+            resetBoard();
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped'); secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1200); 
+        }
+
+        function resetBoard() { [hasFlipped, lockBoard, firstCard, secondCard] = [false, false, null, null]; }
+
+        window.onload = initMemo;
+    </script>
+</body>
+</html>

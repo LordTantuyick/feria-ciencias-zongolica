@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clasificador - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .game-area { text-align: center; }
+        .instructions { font-size: 1.1rem; color: var(--primary); font-weight: bold; margin-bottom: 20px; }
+        
+        /* Contenedor de objetos a clasificar */
+        .items-container { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 30px; min-height: 80px; }
+        
+        .item { background: #E0F7FA; color: #006064; padding: 10px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; border: 2px solid #00BCD4; transition: 0.2s; user-select: none; }
+        .item.selected { background: var(--secondary); border-color: #F57F17; transform: scale(1.1); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        
+        /* Cajas de clasificación */
+        .boxes-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 800px; margin: 0 auto; }
+        
+        .box { background: white; border-radius: 15px; padding: 20px; min-height: 200px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border: 4px dashed #ccc; cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; align-items: center; }
+        .box:hover { background: #f9f9f9; }
+        .box h3 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #eee; padding-bottom: 10px; width: 100%; }
+        
+        #box-conductores { border-color: #4CAF50; }
+        #box-aislantes { border-color: #F44336; }
+        
+        .items-inside { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; margin-top: 10px; }
+        .item.placed { cursor: default; transform: none; box-shadow: none; border-color: transparent; }
+        .item.placed.cond { background: #C8E6C9; color: #1B5E20; }
+        .item.placed.aisl { background: #FFCDD2; color: #B71C1C; }
+
+        @media (max-width: 600px) { .boxes-container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza"</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn">Armar</a>
+            <a href="clasificador.html" class="nav-btn active">Materiales</a>
+        </nav>
+    </header>
+
+    <main class="game-area">
+        <h2 style="color: var(--primary);">Clasificador de Materiales</h2>
+        <p class="instructions">1. Toca un material arriba. <br>2. Toca la caja correcta (¿Permite o bloquea la electricidad?).</p>
+
+        <div class="items-container" id="items-container">
+            <div class="item" data-type="cond">Alambre de Cobre</div>
+            <div class="item" data-type="aisl">Regla de Plástico</div>
+            <div class="item" data-type="cond">Clavo de Hierro</div>
+            <div class="item" data-type="aisl">Trozo de Madera</div>
+            <div class="item" data-type="cond">Clip Metálico</div>
+            <div class="item" data-type="aisl">Goma de Borrar</div>
+            <div class="item" data-type="cond">Papel Aluminio</div>
+            <div class="item" data-type="aisl">Vaso de Vidrio</div>
+        </div>
+
+        <div class="boxes-container">
+            <div class="box" id="box-conductores" data-target="cond">
+                <h3>⚡ Conductores</h3>
+                <p style="font-size:0.8rem; color:#666; margin:0;">Permiten el paso de los electrones</p>
+                <div class="items-inside" id="inside-cond"></div>
+            </div>
+
+            <div class="box" id="box-aislantes" data-target="aisl">
+                <h3>🛑 Aislantes</h3>
+                <p style="font-size:0.8rem; color:#666; margin:0;">Bloquean el paso de los electrones</p>
+                <div class="items-inside" id="inside-aisl"></div>
+            </div>
+        </div>
+        
+        <h3 id="win-msg" style="display:none; color: #4CAF50; margin-top:20px;">¡Clasificación Perfecta!</h3>
+    </main>
+
+    <script>
+        let itemSeleccionado = null;
+        let totalItems = document.querySelectorAll('.item').length;
+        let clasificados = 0;
+
+        // Tocar material
+        document.querySelectorAll('.item').forEach(item => {
+            item.addEventListener('click', function() {
+                if(this.classList.contains('placed')) return;
+                
+                document.querySelectorAll('.item').forEach(i => i.classList.remove('selected'));
+                itemSeleccionado = this;
+                this.classList.add('selected');
+            });
+        });
+
+        // Tocar caja
+        document.querySelectorAll('.box').forEach(box => {
+            box.addEventListener('click', function() {
+                if(!itemSeleccionado) return;
+
+                if(itemSeleccionado.dataset.type === this.dataset.target) {
+                    // Correcto
+                    itemSeleccionado.classList.remove('selected');
+                    itemSeleccionado.classList.add('placed');
+                    itemSeleccionado.classList.add(this.dataset.target); // Clase de color
+                    
+                    // Mover al contenedor interno de la caja
+                    this.querySelector('.items-inside').appendChild(itemSeleccionado);
+                    
+                    itemSeleccionado = null;
+                    clasificados++;
+                    
+                    if(clasificados === totalItems) {
+                        document.getElementById('win-msg').style.display = 'block';
+                    }
+                } else {
+                    // Incorrecto (Efecto de temblor o rojo)
+                    this.style.backgroundColor = "rgba(244, 67, 54, 0.2)";
+                    setTimeout(() => { this.style.backgroundColor = "white"; }, 300);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

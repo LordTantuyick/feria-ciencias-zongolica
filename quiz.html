@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .quiz-container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        
+        /* Tarjeta principal del Quiz */
+        .quiz-card { 
+            background: white; padding: 30px; border-radius: 15px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1); text-align: center;
+            min-height: 350px; display: flex; flex-direction: column; justify-content: center;
+        }
+        
+        .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #666; font-weight: bold; }
+        .quiz-progress { font-size: 1.1rem; color: var(--primary); }
+        
+        .quiz-question { font-size: clamp(1.2rem, 3vw, 1.5rem); color: var(--primary); margin-bottom: 25px; line-height: 1.4; }
+        
+        .options-grid { display: grid; gap: 15px; width: 100%; }
+        
+        .quiz-btn { 
+            width: 100%; padding: 15px; font-size: clamp(1rem, 2vw, 1.1rem);
+            background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 10px; 
+            cursor: pointer; transition: all 0.3s; text-align: left;
+        }
+        .quiz-btn:hover { border-color: var(--primary); background: #f3e5f5; transform: translateY(-2px); }
+        .quiz-btn:disabled { cursor: not-allowed; transform: none; }
+        
+        /* Estados de respuesta */
+        .quiz-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold; }
+        .quiz-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+
+        /* Mensaje de retroalimentación */
+        .feedback-msg { margin-top: 20px; font-size: 1.1rem; font-weight: bold; min-height: 25px; transition: opacity 0.3s; }
+        .feedback-correct { color: #28a745; }
+        .feedback-wrong { color: #dc3545; }
+
+        /* Pantalla de resultados */
+        .results-screen { display: none; text-align: center; }
+        .results-score { font-size: 3rem; color: var(--primary); margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza" - Zongolica, Ver.</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn">Armar</a>
+            <a href="clasificador.html" class="nav-btn active">Materiales</a>
+        </nav>
+    </header>
+
+    <main class="quiz-container">
+        <h2 style="text-align: center; color: var(--primary);">Demuestra tu aprendizaje</h2>
+        
+        <div class="quiz-card" id="quiz-card">
+            <div class="quiz-header">
+                <span>Quiz Interactivo NEM</span>
+                <span class="quiz-progress" id="progress-text">Pregunta 1 / 20</span>
+            </div>
+            
+            <h3 class="quiz-question" id="question-text">Cargando pregunta...</h3>
+            
+            <div class="options-grid" id="options-container">
+                </div>
+            
+            <div class="feedback-msg" id="feedback-text"></div>
+        </div>
+
+        <div class="quiz-card results-screen" id="results-screen">
+            <h2 style="color: var(--primary);">¡Felicidades, terminaste!</h2>
+            <p style="font-size: 1.2rem;">Has completado todas las preguntas de nuestro proyecto.</p>
+            <div class="results-score" id="final-score">0 / 20</div>
+            <button class="btn-action" onclick="iniciarQuiz()" style="margin: 0 auto;">🔄 Volver a Jugar</button>
+        </div>
+
+    </main>
+
+    <script>
+        // Banco de 20 preguntas (Conceptos NEM, Átomos y Circuitos)
+        const bancoPreguntas = [
+            {
+                q: 'Según "Nuestros Saberes", ¿cómo se le llama a los materiales que NO permiten el paso de la corriente eléctrica (como el plástico)?',
+                options: ['Materiales Conductores', 'Materiales Aislantes', 'Materiales Receptores'],
+                correct: 1
+            },
+            {
+                q: 'En nuestro proyecto, el cable de cobre es un excelente...',
+                options: ['Material Aislante', 'Material Conductor', 'Material Resistor'],
+                correct: 1
+            },
+            {
+                q: '¿Qué componente de un circuito tiene la función de empujar la energía (proporcionar voltaje)?',
+                options: ['El Interruptor', 'El Foco LED', 'La Fuente de Energía (Pila)'],
+                correct: 2
+            },
+            {
+                q: '¿Qué es la energía?',
+                options: ['Una sustancia líquida en los cables.', 'La capacidad de los cuerpos para realizar un trabajo o producir un cambio.', 'Algo que se crea de la nada.'],
+                correct: 1
+            },
+            {
+                q: '¿Qué nombre recibe la partícula subatómica que tiene carga NEGATIVA (-)?',
+                options: ['Electrón', 'Protón', 'Neutrón'],
+                correct: 0
+            },
+            {
+                q: '¿Qué nombre recibe la partícula subatómica que tiene carga POSITIVA (+)?',
+                options: ['Electrón', 'Protón', 'Neutrón'],
+                correct: 1
+            },
+            {
+                q: '¿Por qué los protones (p+) NO se mueven a través del cable de cobre?',
+                options: ['Porque son muy ligeros.', 'Porque la pila no los quiere.', 'Porque forman la estructura sólida e inmóvil del material.'],
+                correct: 2
+            },
+            {
+                q: 'Físicamente, ¿en qué dirección viajan los electrones en nuestro circuito?',
+                options: ['Del polo Positivo (+) al Negativo (-).', 'Del polo Negativo (-) al Positivo (+).', 'En ambas direcciones a la vez.'],
+                correct: 1
+            },
+            {
+                q: '¿Qué es la "Electricidad Dinámica"?',
+                options: ['El flujo constante y controlado de electrones por un conductor.', 'Electrones quietos en un globo frotado.', 'La fuerza de los imanes.'],
+                correct: 0
+            },
+            {
+                q: 'En el proyecto "Iluminando mi escuela", aprendimos que la energía eléctrica en el foco LED sufre una...',
+                options: ['Transformación en Energía Luminosa.', 'Destrucción total.', 'Transformación en Electricidad Estática.'],
+                correct: 0
+            },
+            {
+                q: '¿Para qué sirve el componente llamado "Resistencia" en el circuito que construimos?',
+                options: ['Para darle más voltaje a la pila.', 'Para limitar el paso de electrones y evitar que el LED se queme.', 'Para cambiar el color de la luz.'],
+                correct: 1
+            },
+            {
+                q: '¿Qué sucede al "abrir" el interruptor en el circuito?',
+                options: ['El circuito explota.', 'Los electrones viajan más rápido.', 'Se rompe el camino conductor y la corriente se detiene.'],
+                correct: 2
+            },
+            {
+                q: 'Cuando frotamos un globo en el cabello y se pega a la pared, ¿qué tipo de electricidad es?',
+                options: ['Electricidad Estática', 'Electricidad Dinámica', 'Energía Térmica'],
+                correct: 0
+            },
+            {
+                q: '¿Qué función cumple el foco LED en nuestro circuito?',
+                options: ['Es la fuente de energía.', 'Es el conductor.', 'Es el receptor que transforma la energía.'],
+                correct: 2
+            },
+            {
+                q: 'Si un cable no tiene recubrimiento de plástico, ¿por qué es peligroso tocarlo?',
+                options: ['Porque el cobre mancha las manos.', 'Porque nuestro cuerpo también es conductor y la corriente podría pasar a través de nosotros.', 'Porque el cable se enfría rápido.'],
+                correct: 1
+            },
+            {
+                q: 'En términos de la física, ¿qué ocurre realmente cuando hay un "cortocircuito"?',
+                options: ['La corriente encuentra un camino sin resistencia, provocando sobrecalentamiento.', 'La pila se apaga sola por seguridad.', 'El cable se corta físicamente con unas tijeras.'],
+                correct: 0
+            },
+            {
+                q: '¿De qué están hechas todas las cosas en el universo, incluyendo los cables y las pilas?',
+                options: ['De luz pura.', 'De átomos.', 'De electricidad.'],
+                correct: 1
+            },
+            {
+                q: '¿Cuál es la función del recubrimiento de plástico alrededor del cable de cobre?',
+                options: ['Acelerar a los electrones.', 'Actuar como aislante para mantener la electricidad dentro del cable de forma segura.', 'Generar más voltaje.'],
+                correct: 1
+            },
+            {
+                q: 'Si un circuito no forma un camino completamente cerrado, ¿puede fluir la electricidad dinámica?',
+                options: ['No, porque los electrones necesitan un circuito cerrado ininterrumpido.', 'Sí, la electricidad puede saltar por el aire fácilmente.', 'Solo si la pila es muy grande.'],
+                correct: 0
+            },
+            {
+                q: '¿Qué nos demuestra construir este prototipo de circuito eléctrico?',
+                options: ['Que la ciencia es magia sin explicación.', 'Cómo viaja y se transforma la energía para resolver necesidades en nuestra comunidad.', 'Que las pilas duran para siempre.'],
+                correct: 1
+            }
+        ];
+
+        let preguntasMezcladas = [];
+        let preguntaActualIndex = 0;
+        let puntaje = 0;
+        let aceptandoRespuestas = true;
+
+        // Elementos del DOM
+        const quizCard = document.getElementById('quiz-card');
+        const resultsScreen = document.getElementById('results-screen');
+        const progressText = document.getElementById('progress-text');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackText = document.getElementById('feedback-text');
+        const finalScore = document.getElementById('final-score');
+
+        // Función para mezclar un arreglo (Algoritmo Fisher-Yates)
+        function mezclarArreglo(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Iniciar o reiniciar el Quiz
+        function iniciarQuiz() {
+            quizCard.style.display = 'flex';
+            resultsScreen.style.display = 'none';
+            puntaje = 0;
+            preguntaActualIndex = 0;
+            
+            // Copiar y mezclar las preguntas
+            preguntasMezcladas = mezclarArreglo([...bancoPreguntas]);
+            
+            mostrarPregunta();
+        }
+
+        // Mostrar la pregunta actual
+        function mostrarPregunta() {
+            aceptandoRespuestas = true;
+            feedbackText.textContent = '';
+            feedbackText.className = 'feedback-msg';
+            optionsContainer.innerHTML = '';
+            
+            progressText.textContent = `Pregunta ${preguntaActualIndex + 1} de ${preguntasMezcladas.length}`;
+            
+            const preguntaActual = preguntasMezcladas[preguntaActualIndex];
+            questionText.textContent = preguntaActual.q;
+
+            // Generar los botones de las opciones
+            preguntaActual.options.forEach((opcion, index) => {
+                const btn = document.createElement('button');
+                btn.textContent = opcion;
+                btn.className = 'quiz-btn';
+                btn.onclick = () => verificarRespuesta(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Verificar la respuesta del usuario
+        function verificarRespuesta(selectedIndex, selectedBtn) {
+            if (!aceptandoRespuestas) return;
+            aceptandoRespuestas = false; // Bloquear clics múltiples
+
+            const preguntaActual = preguntasMezcladas[preguntaActualIndex];
+            const botones = optionsContainer.children;
+
+            // Evaluar respuesta
+            if (selectedIndex === preguntaActual.correct) {
+                selectedBtn.classList.add('correct');
+                feedbackText.textContent = '¡Correcto! Excelente trabajo.';
+                feedbackText.classList.add('feedback-correct');
+                puntaje++;
+            } else {
+                selectedBtn.classList.add('wrong');
+                feedbackText.textContent = 'Incorrecto. Observa la respuesta correcta.';
+                feedbackText.classList.add('feedback-wrong');
+                // Resaltar la respuesta que era correcta
+                botones[preguntaActual.correct].classList.add('correct');
+            }
+
+            // Deshabilitar todos los botones
+            for (let btn of botones) {
+                btn.disabled = true;
+            }
+
+            // Avanzar automáticamente a la siguiente pregunta después de 2.5 segundos
+            setTimeout(() => {
+                preguntaActualIndex++;
+                if (preguntaActualIndex < preguntasMezcladas.length) {
+                    mostrarPregunta();
+                } else {
+                    mostrarResultados();
+                }
+            }, 2500); // 2500 milisegundos = 2.5 segundos
+        }
+
+        // Mostrar la pantalla final
+        function mostrarResultados() {
+            quizCard.style.display = 'none';
+            resultsScreen.style.display = 'block';
+            finalScore.textContent = `${puntaje} / ${preguntasMezcladas.length}`;
+        }
+
+        // Iniciar al cargar la página
+        window.onload = iniciarQuiz;
+    </script>
+</body>
+</html>

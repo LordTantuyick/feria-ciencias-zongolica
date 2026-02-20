@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .hero { text-align: center; margin-top: 5vh; }
+        .hero-logo { width: 120px; border-radius: 50%; border: 4px solid var(--primary); margin-bottom: 20px; }
+        .hero-title { font-size: clamp(2rem, 5vw, 3rem); color: var(--primary); margin-bottom: 10px; }
+        .hero-subtitle { font-size: clamp(1rem, 3vw, 1.3rem); color: #555; max-width: 700px; margin: 0 auto 30px auto; line-height: 1.5; padding: 0 15px; }
+        
+        /* Cuadrícula de botones actualizada para 5 elementos */
+        .menu-grid { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; max-width: 800px; margin: 0 auto; }
+        
+        @media (min-width: 768px) { .hero-logo { width: 160px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza" - Zongolica, Ver.</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn active">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn">Armar</a>
+            <a href="clasificador.html" class="nav-btn">Materiales</a>
+        </nav>
+    </header>
+
+    <main class="hero">
+        <img src="logo.png" alt="Logo Escuela" class="hero-logo" onerror="this.src='https://via.placeholder.com/160?text=Logo'">
+        <h1 class="hero-title">¡Bienvenidas a la Ciencia!</h1>
+        <p class="hero-subtitle">Basado en nuestros libros de la Nueva Escuela Mexicana, demostramos cómo la energía se transforma y da luz a nuestra comunidad a través de materiales conductores.</p>
+        
+        <div class="menu-grid">
+            <a href="circuito.html" class="btn-action">⚡ Explorar el Circuito</a>
+            <a href="quiz.html" class="btn-action">📝 Probar Conocimientos</a>
+            <a href="memorama.html" class="btn-action">🎮 Jugar Memorama</a>
+            <a href="rompecabezas.html" class="btn-action">🧩 Armar Circuito</a>
+            <a href="clasificador.html" class="btn-action">📦 Clasificar Materiales</a>
+        </div>
+    </main>
+</body>
+</html>

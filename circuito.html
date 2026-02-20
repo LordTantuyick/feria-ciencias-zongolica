@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circuito - Circuitos Eléctricos</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .instructions { text-align: center; margin-bottom: 20px; font-size: clamp(1rem, 2.5vw, 1.2rem); }
+        .key-hint { background: var(--secondary); color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        
+        /* Contenedor responsivo para el circuito */
+        .board-wrapper { width: 100%; overflow-x: auto; padding-bottom: 10px; }
+        .board-container { background: #263238; padding: 30px; border-radius: 15px; position: relative; min-width: 600px; /* Evita que se aplaste demasiado en móviles */ margin: 0 auto; }
+        
+        .circuit-track { position: relative; width: 100%; height: 40vh; min-height: 250px; margin: 0 auto; }
+        
+        .wire-pos { position: absolute; top: 0; left: 0; width: 100%; height: 50%; border-top: 8px solid var(--positive-wire); border-right: 8px solid var(--positive-wire); border-left: 8px solid var(--positive-wire); border-radius: 15px 15px 0 0; box-sizing: border-box; }
+        .wire-neg { position: absolute; bottom: 0; left: 0; width: 100%; height: 50%; border-bottom: 8px solid var(--negative-wire); border-right: 8px solid var(--negative-wire); border-left: 8px solid var(--negative-wire); border-radius: 0 0 15px 15px; box-sizing: border-box; }
+
+        .comp { position: absolute; background: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: bold; z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
+        .c-bat { left: -30px; top: 50%; transform: translateY(-50%); width: 60px; height: 120px; background: #546E7A; color: white; flex-direction: column; border: 2px solid #37474F; }
+        .bat-pos { height: 50%; width: 100%; background: var(--positive-wire); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; border-radius: 4px 4px 0 0; }
+        .bat-neg { height: 50%; width: 100%; background: var(--negative-wire); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; border-radius: 0 0 4px 4px; }
+        .c-led { right: -25px; top: 50%; transform: translateY(-50%); width: 50px; height: 70px; background: rgba(255,255,255,0.2); border: 3px solid #999; border-radius: 25px 25px 8px 8px; transition: 0.3s; }
+        .circuit-closed .c-led { background: #ffeb3b; box-shadow: 0 0 40px 15px #ffeb3b, inset 0 0 15px #fff; border-color: #fbc02d; }
+        .c-sw { bottom: -20px; left: 50%; transform: translateX(-50%); width: 80px; height: 40px; background: #bdbdbd; border: 2px solid #616161; cursor: pointer; }
+        .sw-lever { width: 30px; height: 16px; background: #f44336; margin-top: 4px; border-radius: 4px; transition: 0.3s; }
+        .circuit-closed .sw-lever { background: #4caf50; transform: translateX(25px); }
+
+        .label { position: absolute; background: rgba(0,0,0,0.8); color: white; padding: 4px 6px; border-radius: 4px; font-size: 0.75rem; z-index: 20; text-align: center; }
+        .l-bat { left: 45px; top: 50%; transform: translateY(-50%); }
+        .l-led { right: 40px; top: 50%; transform: translateY(-50%); }
+
+        /* Partículas responsivas usando porcentajes */
+        .electron { position: absolute; width: 20px; height: 20px; background: var(--electron-color); border-radius: 50%; display: none; color: #000; font-weight: bold; font-size: 10px; text-align: center; line-height: 20px; box-shadow: 0 0 8px var(--electron-color); z-index: 5; }
+        .circuit-closed .electron { display: block; animation: flowAntiClockwise 12s linear infinite; }
+
+        .proton { position: absolute; width: 20px; height: 20px; background: #FF5722; border-radius: 50%; color: white; font-weight: bold; font-size: 10px; text-align: center; line-height: 20px; box-shadow: 0 0 5px #FF5722; z-index: 4; }
+        .p1 { top: -6px; left: 20%; } .p2 { top: -6px; left: 50%; } .p3 { top: -6px; left: 80%; }
+        .p4 { bottom: -6px; left: 20%; } .p5 { bottom: -6px; left: 80%; }
+
+        @keyframes flowAntiClockwise {
+            0%   { top: calc(100% - 14px); left: -6px; } 
+            25%  { top: calc(100% - 14px); left: calc(100% - 14px); } 
+            50%  { top: -6px; left: calc(100% - 14px); } 
+            75%  { top: -6px; left: -6px; } 
+            100% { top: calc(100% - 14px); left: -6px; } 
+        }
+
+        .info-box { background: rgba(255,255,255,0.9); color: #333; padding: 15px; border-radius: 10px; margin-top: 20px; font-size: 0.95rem; text-align: left; border-left: 5px solid var(--primary); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-titles">
+            <h2>Circuitos Eléctricos</h2>
+            <p>Esc. Prim. "Gral. Ignacio Zaragoza" - Zongolica, Ver.</p>
+        </div>
+        <nav>
+            <a href="index.html" class="nav-btn">Inicio</a>
+            <a href="circuito.html" class="nav-btn">Circuito</a>
+            <a href="quiz.html" class="nav-btn">Quiz</a>
+            <a href="memorama.html" class="nav-btn">Memorama</a>
+            <a href="rompecabezas.html" class="nav-btn">Armar</a>
+            <a href="clasificador.html" class="nav-btn active">Materiales</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="instructions">
+            Toca el interruptor o presiona <span class="key-hint">ESPACIO</span>.
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board-container">
+                <div class="circuit-track" id="wire" onclick="toggleCircuit()">
+                    <div class="wire-pos"></div>
+                    <div class="wire-neg"></div>
+
+                    <div class="comp c-bat">
+                        <div class="bat-pos">( + )</div>
+                        <div class="bat-neg">( - )</div>
+                    </div>
+                    <div class="label l-bat">Fuente de<br>Energía</div>
+
+                    <div class="comp c-led"></div>
+                    <div class="label l-led">Receptor<br>(Foco)</div>
+
+                    <div class="comp c-sw"><div class="sw-lever"></div></div>
+
+                    <div class="proton p1">p⁺</div><div class="proton p2">p⁺</div><div class="proton p3">p⁺</div>
+                    <div class="proton p4">p⁺</div><div class="proton p5">p⁺</div>
+
+                    <div class="electron" style="animation-delay: 0s;">e⁻</div><div class="electron" style="animation-delay: -1s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -2s;">e⁻</div><div class="electron" style="animation-delay: -3s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -4s;">e⁻</div><div class="electron" style="animation-delay: -5s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -6s;">e⁻</div><div class="electron" style="animation-delay: -7s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -8s;">e⁻</div><div class="electron" style="animation-delay: -9s;">e⁻</div>
+                    <div class="electron" style="animation-delay: -10s;">e⁻</div><div class="electron" style="animation-delay: -11s;">e⁻</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <b>Con base en "Nuestros Saberes" (pág. 120-123):</b> El cobre es un <b>material conductor</b>. Sus protones (p⁺) forman una estructura rígida que no se mueve. La corriente se genera gracias al viaje de los electrones (e⁻) desde el polo negativo de nuestra <b>fuente de energía</b> hacia el <b>receptor</b> (foco LED), transformando la energía eléctrica en luminosa para resolver necesidades, tal como vimos en <i>"Iluminando mi escuela"</i>.
+        </div>
+    </main>
+
+    <script>
+        let isClosed = false;
+        const wire = document.getElementById('wire');
+        function toggleCircuit() {
+            isClosed = !isClosed;
+            if(isClosed) wire.classList.add('circuit-closed');
+            else wire.classList.remove('circuit-closed');
+        }
+        document.addEventListener('keydown', function(event) {
+            if(event.code === 'Space') { event.preventDefault(); toggleCircuit(); }
+        });
+    </script>
+</body>
+</html>
